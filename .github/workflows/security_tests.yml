@@ -68,7 +68,9 @@ jobs:
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
         with:
-          cache-namespace: test-cache
+          # per image: rust-cache keys by OS only, and a build from 24.04's
+          # newer glibc doesn't link on 22.04
+          cache-namespace: test-cache-${{ matrix.platform }}
           save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Clippy (security crates)
@@ -127,7 +129,7 @@ jobs:
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
         with:
-          cache-namespace: test-cache
+          cache-namespace: test-cache-ubuntu-22.04
           save-cache: 'false'
 
       - name: Build
