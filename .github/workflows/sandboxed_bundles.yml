@@ -1,0 +1,66 @@
+# OneLauncherSandboxed: republishes Polyfrost's bundles on GitHub Pages with
+# the sandbox-aware Poly+ and OneConfig builds swapped in. The launcher reads
+# them from constants::BUNDLES_URL_BASE.
+
+name: Sandboxed bundles
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/scripts/sandboxed_bundles.py"
+      - ".github/workflows/sandboxed_bundles.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: sandboxed-bundles
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Republish the bundles
+        run: python3 .github/scripts/sandboxed_bundles.py site
+
+      - name: Compare with what's live
+        id: compare
+        run: |
+          changed=false
+          for channel in stable nightly; do
+            live=$(curl -fsS "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/oneclient/bundles/$channel/metadata.json" || true)
+            if [ "$live" != "$(cat "site/oneclient/bundles/$channel/metadata.json")" ]; then
+              changed=true
+            fi
+          done
+          if [ "${{ github.event_name }}" != "schedule" ]; then changed=true; fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.compare.outputs.changed == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
