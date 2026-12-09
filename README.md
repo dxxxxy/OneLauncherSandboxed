@@ -1,3 +1,12 @@
+> [!NOTE]
+> **OneLauncherSandboxed is an unofficial fork of [Polyfrost/OneLauncher](https://github.com/Polyfrost/OneLauncher).** Polyfrost doesn't make or support it, so please report problems here, not to them. It follows upstream's `main` and adds:
+>
+> - **A sandbox for every game.** An instance sees only its own folder; it can't read the rest of your files, start other programs or reach services on your computer. It uses AppContainer on Windows, bubblewrap or Landlock on Linux and Seatbelt on macOS, and each instance can turn it off or share extra folders in its new **Security** tab.
+> - **Your Minecraft token stays out of the game.** The game gets a stand-in token, and the launcher adds the real one only to requests sent to Mojang and Microsoft. A mod that wants to sign in to its own service with your account has to ask you first, once per mod file.
+> - **Bundles with sandbox-aware Poly+ and OneConfig.** Bundles come from [this fork's copy](https://dxxxxy.github.io/OneLauncherSandboxed/) of Polyfrost's bundles, which swaps in the builds of [PolyPlusSandboxed](https://github.com/dxxxxy/PolyPlusSandboxed) and [OneConfigSandboxed](https://github.com/dxxxxy/OneConfigSandboxed) so their account switching and file pickers work in the sandbox.
+>
+> There are no releases yet: unsigned builds of `main` are attached to each run of the [OneClient Nightly](https://github.com/dxxxxy/OneLauncherSandboxed/actions/workflows/oneclient_nightly.yml) workflow.
+
 <div align="center">
 
 <img src=".github/media/RepoBanner.png" alt="Repository Banner" />
