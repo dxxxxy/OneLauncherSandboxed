@@ -152,7 +152,7 @@ pub use progress_track::progress_track;
 pub use protection_badge::ProtectionBadge;
 pub use recents_row::RecentsRow;
 pub use release_migration_popup::ReleaseMigrationPopup;
-pub use screenshot_viewer::{ScreenshotViewer, screenshot_context_menu};
+pub use screenshot_viewer::{ScreenshotViewer, copy_screenshot, screenshot_context_menu};
 pub use scrollview::{LazySection, ScrollArea, ScrollAreaCtx};
 pub(crate) use scrollview::{corrected_scroll, normalize_wheel_delta};
 pub use segmented_control::{Segment, SegmentedControl};

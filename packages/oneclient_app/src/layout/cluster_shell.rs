@@ -202,7 +202,9 @@ impl Component for ClusterShell {
                 dispatch,
                 launch_state,
                 game.is_running(cluster_id),
-                cluster.game_dir().ok(),
+                // The instance's own folder, like the Versions page row button -
+                // game_dir() would open the shared group dir for shared clusters
+                cluster.dir().ok(),
                 cluster.folder_name.clone(),
                 sharing,
             )
