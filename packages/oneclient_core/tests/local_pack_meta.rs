@@ -91,7 +91,8 @@ async fn imported_packs_show_their_own_icon_and_a_plain_name() {
         .await
         .unwrap();
     let cached = paths::data_dir().unwrap().join(&row.path);
-    let moved = scratch.dir_path().join("moved.zip");
+    // beside it: the scratch folder can be on another drive, which a rename can't cross
+    let moved = cached.with_extension("moved");
     std::fs::rename(&cached, &moved).unwrap();
     let missing = fetch_package_meta(&ctx, ProviderId::Local, &ids)
         .await
