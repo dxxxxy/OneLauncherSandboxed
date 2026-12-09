@@ -3152,6 +3152,7 @@ async fn content_serving(
     let mut content = state.services.content();
     content.net = oneclient_net::RequestClient::new(oneclient_net::NetConfig {
         meta_url_base: format!("http://127.0.0.1:{port}"),
+        bundles_url_base: format!("http://127.0.0.1:{port}"),
         ..oneclient_net::NetConfig::default()
     })
     .unwrap();
@@ -3210,6 +3211,7 @@ async fn an_offline_sync_stays_incomplete_until_the_server_answers() {
     drop(closed);
     content.net = oneclient_net::RequestClient::new(oneclient_net::NetConfig {
         meta_url_base: format!("http://127.0.0.1:{port}"),
+        bundles_url_base: format!("http://127.0.0.1:{port}"),
         ..oneclient_net::NetConfig::default()
     })
     .unwrap();
@@ -3310,6 +3312,7 @@ async fn a_revision_moves_only_once_the_archives_are_in() {
 
     let mut content = state.services.content();
     content.net = oneclient_net::RequestClient::new(oneclient_net::NetConfig {
+        bundles_url_base: meta_url_base.clone(),
         meta_url_base,
         ..oneclient_net::NetConfig::default()
     })
@@ -3373,7 +3376,7 @@ async fn a_timed_out_sync_publishes_no_archive() {
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let mut content = state.services.content();
     content.net = oneclient_net::RequestClient::new(oneclient_net::NetConfig {
-        meta_url_base: serve_stalling_catalog().await,
+        bundles_url_base: serve_stalling_catalog().await,
         ..oneclient_net::NetConfig::default()
     })
     .unwrap();

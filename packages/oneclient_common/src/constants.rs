@@ -14,6 +14,9 @@ pub const MCLOGS_API_URL: &str = "https://api.mclo.gs/1";
 pub const SKYCLIENT_BASE_URL: &str =
     "https://raw.githubusercontent.com/SkyblockClient/SkyblockClient-REPO/refs/heads/main/v1";
 pub const META_URL_BASE: &str = "https://data-v2.polyfrost.org";
+/// OneLauncherSandboxed: Polyfrost's bundles, republished with the sandbox-aware
+/// builds of Poly+ and OneConfig in place of the Modrinth ones
+pub const BUNDLES_URL_BASE: &str = "https://dxxxxy.github.io/OneLauncherSandboxed";
 pub const TOS_URL: &str = "https://polyfrost.org/legal/terms";
 pub const PRIVACY_URL: &str = "https://polyfrost.org/legal/privacy";
 pub const PLUS_BACKEND_URL: &str = "https://plus.polyfrost.org";

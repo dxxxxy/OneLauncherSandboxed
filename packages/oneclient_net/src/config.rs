@@ -7,6 +7,8 @@ pub struct NetConfig {
     pub metadata_api_url: String,
     /// Never has a trailing slash
     pub meta_url_base: String,
+    /// Where bundles come from. Never has a trailing slash
+    pub bundles_url_base: String,
     pub plus_api_url: String,
     /// Pulls bundles from DataStorageV2's nightly channel instead of stable
     pub nightly_bundles: bool,
@@ -19,6 +21,7 @@ impl Default for NetConfig {
             modrinth_api_key: None,
             metadata_api_url: constants::METADATA_API_URL.to_string(),
             meta_url_base: constants::META_URL_BASE.to_string(),
+            bundles_url_base: constants::BUNDLES_URL_BASE.to_string(),
             plus_api_url: constants::PLUS_BACKEND_URL.to_string(),
             nightly_bundles: false,
         }
@@ -45,8 +48,11 @@ impl NetConfig {
             self.metadata_api_url = value;
         }
         if let Some(value) = non_empty(meta_url_base) {
+            // a custom DataStorage serves its own bundles too
+            self.bundles_url_base.clone_from(&value);
             self.meta_url_base = value;
         }
+        self.bundles_url_base = self.bundles_url_base.trim_end_matches('/').to_string();
         self.meta_url_base = self.meta_url_base.trim_end_matches('/').to_string();
         if let Some(value) = non_empty(plus_api_url) {
             self.plus_api_url = value;
@@ -117,6 +123,15 @@ mod tests {
         );
 
         assert_eq!(config.meta_url_base, "https://example.test/base");
+        assert_eq!(config.bundles_url_base, "https://example.test/base");
+    }
+
+    #[test]
+    fn bundles_come_from_the_sandboxed_mirror_by_default() {
+        let config = NetConfig::default().with_overrides(None, None, None, None, None);
+
+        assert_eq!(config.bundles_url_base, constants::BUNDLES_URL_BASE);
+        assert_eq!(config.meta_url_base, constants::META_URL_BASE);
     }
 
     #[test]

@@ -294,7 +294,7 @@ impl BundlesManager {
 
         let file_name = remote_file_name(&entry.remote_path).to_string();
         let disk_path = bundles_root.join("bundles").join(archive);
-        let remote_url = format!("{}{}", ctx.net.config().meta_url_base, entry.remote_path);
+        let remote_url = format!("{}{}", ctx.net.config().bundles_url_base, entry.remote_path);
 
         let download = if oneclient_net::matches_on_disk(&disk_path, &entry.sha1).await {
             None
@@ -374,7 +374,7 @@ impl BundlesManager {
         // ETag, misses, and resyncs the catalog onto the new channel's paths
         let url = format!(
             "{}/oneclient/bundles/{channel}/metadata.json",
-            config.meta_url_base
+            config.bundles_url_base
         );
 
         let Some(fetched) = fetch_cached(&ctx.net, &url, &manifest_path, EtagPolicy::Defer).await?
