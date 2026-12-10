@@ -236,7 +236,7 @@ pub(crate) fn mrpack_file_kind(
     })
 }
 
-const EXTERNAL_ID_PREFIX: &str = "ext:";
+pub(crate) const EXTERNAL_ID_PREFIX: &str = "ext:";
 
 fn non_blank(value: Option<&str>) -> Option<String> {
     value

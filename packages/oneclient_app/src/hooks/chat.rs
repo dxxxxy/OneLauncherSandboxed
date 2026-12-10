@@ -19,7 +19,7 @@ use crate::chat::{ChatRoster, ChatToast, FriendRequestStatus, FriendRequests, In
 use crate::components::IconType;
 use crate::hooks::{Actions, ClusterAction, ClusterMutation, PumpSignal};
 use crate::i18n::{t, tf};
-use crate::essential::POLYPLUS;
+use crate::essential::{POLYPLUS, SANDBOXED_PROJECTS};
 use crate::invite_join::{self, InviteJoin};
 use crate::launcher;
 use crate::state::{AppChannel, AppState, AsyncStatus, InviteJoinPrompt, SocialTab};
@@ -548,6 +548,21 @@ async fn add_polyplus(actions: &Actions, invite_id: i32) -> bool {
                 anyhow::anyhow!("{name} doesn't fit this cluster")
             }
         })?;
+
+        // Modrinth has Polyfrost's builds, which don't know the sandbox. Installed
+        // anyway for what they depend on, then traded for ours
+        if install.result.is_ok()
+            && let Err(err) = oneclient_content::bundles::swap_for_bundled_builds(
+                newest.id,
+                POLYPLUS.provider,
+                SANDBOXED_PROJECTS,
+                state.bundles.as_ref(),
+                &content,
+            )
+            .await
+        {
+            tracing::warn!("keeping Modrinth's Poly+ for a world invite: {err:#}");
+        }
 
         anyhow::Ok(Some((newest.id, install)))
     })

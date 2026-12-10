@@ -2223,7 +2223,12 @@ async fn seed_bundle_with_pack(state: &LauncherState, m: BundleManifest) {
     std::fs::create_dir_all(&dir).unwrap();
     let mut empty_zip = b"PK\x05\x06".to_vec();
     empty_zip.extend([0u8; 18]);
-    std::fs::write(dir.join(format!("{name}.mrpack")), empty_zip).unwrap();
+    // tests running at the same time share this file: renamed into place, so
+    // none of them reads it half written
+    let pack = dir.join(format!("{name}.mrpack"));
+    let staged = polyio::temp_sibling(&pack);
+    std::fs::write(&staged, empty_zip).unwrap();
+    std::fs::rename(&staged, &pack).unwrap();
 }
 
 #[tokio::test]
@@ -4182,4 +4187,39 @@ async fn the_running_copy_stays_on_through_a_second_bundle_update() {
         .enabled
         != 0;
     assert!(v3_enabled);
+}
+
+/// An invite installs Poly+ from Modrinth to get what it depends on, then
+/// trades it for the build our bundles carry
+#[tokio::test]
+async fn a_mod_from_modrinth_is_swapped_for_the_bundles_build() {
+    let state = oneclient_core::dev::ephemeral_state().await.unwrap();
+    let body: Vec<u8> = (0..64 * 1024).map(|i| (i % 223) as u8).collect();
+    let sha1 = polyio::sha1_bytes(&body);
+    let (url, _) = serve_jar(body.clone(), None).await;
+    let mut ours = github_mod_served(&url, &sha1, body.len() as u64);
+    if let BundleFileKind::External { id, .. } = &mut ours.kind {
+        *id = Some(format!("ext:{PROJECT_ID}"));
+    }
+    seed_bundle_with_pack(&state, manifest(vec![ours])).await;
+    let cluster_id = cluster_with_tracked_mod(&state).await;
+    let ctx = state.services.content();
+    let swap = |projects: &'static [&'static str]| {
+        oneclient_content::bundles::swap_for_bundled_builds(
+            cluster_id,
+            ProviderId::Modrinth,
+            projects,
+            state.bundles.as_ref(),
+            &ctx,
+        )
+    };
+
+    assert_eq!(swap(&["something-else"]).await.unwrap(), 0);
+    assert!(linked(&state, cluster_id, HASH).await);
+
+    assert_eq!(swap(&[PROJECT_ID]).await.unwrap(), 1);
+    assert!(linked(&state, cluster_id, &sha1).await);
+    assert!(!linked(&state, cluster_id, HASH).await);
+
+    assert_eq!(swap(&[PROJECT_ID]).await.unwrap(), 0, "already swapped");
 }

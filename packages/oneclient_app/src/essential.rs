@@ -27,6 +27,9 @@ pub const POLYPLUS: EssentialPackage = EssentialPackage {
     remove_body: || t("oneclient.essential.polyplus.remove_body"),
 };
 
+/// Poly+ and OneConfig, which our bundles carry sandbox-aware builds of
+pub const SANDBOXED_PROJECTS: &[&str] = &[POLYPLUS.project_id, "AibBIVmj"];
+
 pub const ESSENTIAL_PACKAGES: &[EssentialPackage] = &[POLYPLUS];
 
 pub fn lookup(provider: ProviderId, package_id: &str) -> Option<&'static EssentialPackage> {

@@ -12,6 +12,7 @@ use oneclient_db::models::OverrideType;
 use crate::bundles::error::BundleError;
 use crate::bundles::manager::BundlesManager;
 use crate::bundles::overrides;
+use crate::bundles::polymrpack::EXTERNAL_ID_PREFIX;
 use crate::bundles::types::{BundleArchive, BundleFile, BundleFileKind, BundleManifest};
 use crate::bundles::updates::{FIRST_BUNDLE_INSTALL_BUDGET, prefetch_until};
 use crate::ctx::ContentCtx;
@@ -482,6 +483,64 @@ pub(crate) async fn install_external(
 
     let _ = skip_compatibility;
     Ok(artifact.hash)
+}
+
+/// Trades a cluster's copies of `project_ids` for the builds the bundles carry
+/// as files of their own (`ext:<project>`), and returns how many it traded.
+/// Unlike installing a bundle, the cluster doesn't have to use any
+#[tracing::instrument(level = "debug", skip(bundles, ctx))]
+pub async fn swap_for_bundled_builds(
+    cluster_id: i64,
+    provider: ProviderId,
+    project_ids: &[&str],
+    bundles: &BundlesManager,
+    ctx: &ContentCtx,
+) -> ContentResult<usize> {
+    let cluster = PackageStore::get_cluster(cluster_id, ctx).await?;
+    let Some(loader) = GameLoader::from_repr(cluster.mc_loader as u8) else {
+        return Ok(0);
+    };
+    let archives = bundles
+        .archives_for(ctx, &cluster.mc_version, loader)
+        .await?;
+
+    // All downloaded before anything is replaced, so a failure changes nothing
+    let mut swaps = Vec::new();
+    for link in PackageStore::list_linked_artifacts(cluster_id, ctx).await? {
+        let Some(project_id) = link.project_id.as_deref() else {
+            continue;
+        };
+        if link.provider != Some(provider) || !project_ids.contains(&project_id) {
+            continue;
+        }
+        let bundled_id = format!("{EXTERNAL_ID_PREFIX}{project_id}");
+        let bundled = archives
+            .iter()
+            .flat_map(|archive| &archive.manifest.files)
+            .find_map(|file| match &file.kind {
+                BundleFileKind::External { file, id, .. }
+                    if id.as_deref() == Some(bundled_id.as_str()) =>
+                {
+                    Some(file)
+                }
+                _ => None,
+            });
+        if let Some(ext) = bundled {
+            let artifact =
+                crate::packages::store::download_external(ext, false, None, ctx).await?;
+            if artifact.hash != link.hash {
+                swaps.push((link.hash, ext, artifact));
+            }
+        }
+    }
+
+    for (old_hash, ext, artifact) in &swaps {
+        // removed first: both files may go by the same name
+        remove_artifact_from_cluster(cluster_id, old_hash, false, ctx).await?;
+        PackageStore::link_artifact(artifact, &cluster, Some(&ext.name), ctx).await?;
+        PackageStore::sync_live_content(cluster_id, artifact, ctx).await?;
+    }
+    Ok(swaps.len())
 }
 
 #[tracing::instrument(level = "debug", skip(archive, ctx), fields(bundle = %archive.manifest.name))]
