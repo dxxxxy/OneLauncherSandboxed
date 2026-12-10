@@ -13,6 +13,11 @@ use oneclient_core::sharing::{
     fetch_share_into, link_import, owner_status, share_cluster, share_settings_only, stop_sharing,
 };
 
+/// Tests that share an instance take turns. The launcher folder is set once per
+/// process, so they all use one, while each has its own database and so the
+/// same cluster ids: their copies of what was shared would overwrite each other
+static SHARING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn jar(tag: &str) -> Vec<u8> {
     let mut bytes = b"PK\x05\x06".to_vec();
     bytes.extend([0; 16]);
@@ -166,6 +171,7 @@ async fn fetching_an_unknown_or_malformed_code_fails_cleanly() {
 
 #[tokio::test]
 async fn a_tampered_share_is_not_imported() {
+    let _turn = SHARING.lock().await;
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let global = state.settings.read().global_game_settings.clone();
     let mut options = CreateClusterOptions::new("Tamper", "1.21.1", GameLoader::Fabric)
@@ -207,6 +213,7 @@ async fn a_tampered_share_is_not_imported() {
 
 #[tokio::test]
 async fn a_shared_code_imports_with_mods_and_settings() {
+    let _turn = SHARING.lock().await;
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let global = state.settings.read().global_game_settings.clone();
     let ctx = state.services.content();
@@ -320,6 +327,7 @@ async fn a_shared_code_imports_with_mods_and_settings() {
 
 #[tokio::test]
 async fn settings_stay_home_unless_asked_for() {
+    let _turn = SHARING.lock().await;
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let global = state.settings.read().global_game_settings.clone();
     let mut options = CreateClusterOptions::new("No Settings", "1.21.1", GameLoader::Fabric)
@@ -423,6 +431,7 @@ async fn unchecked_content_types_stay_out_of_the_file() {
 
 #[tokio::test]
 async fn a_linked_import_follows_the_owners_updates() {
+    let _turn = SHARING.lock().await;
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let global = state.settings.read().global_game_settings.clone();
     let ctx = state.services.content();

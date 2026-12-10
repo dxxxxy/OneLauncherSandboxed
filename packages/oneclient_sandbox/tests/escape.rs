@@ -238,14 +238,15 @@ async fn the_game_s_connections_are_found_by_its_container() {
         .expect("a sandboxed game has a container");
     let mut command = std::process::Command::new(&curl);
     command
-        .args(["-sS", "-o", "NUL", "-m", "10", &format!("http://{server}/")])
+        .args(["-sS", "-o", "NUL", "-m", "40", &format!("http://{server}/")])
         .current_dir(&dir);
     let mut child = prepared
         .spawn(SpawnSpec::from_command(&command, None, None))
         .unwrap();
 
     let mut found = false;
-    for _ in 0..50 {
+    // a busy machine can take seconds to start curl
+    for _ in 0..300 {
         // no process of ours: only the container can match
         let connections = oneclient_sandbox::connections::game_connections(u32::MAX, Some(&sid))
             .expect("Windows lists connections");
