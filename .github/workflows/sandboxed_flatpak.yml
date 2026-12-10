@@ -1,0 +1,87 @@
+# OneLauncherSandboxed: Polyfrost's Publish Flatpak Bundle (flatpak_publish.yml),
+# which the fork can't start: GitHub doesn't list it here, and a release made
+# with a workflow's token doesn't trigger it. The steps are the same
+name: Sandboxed Flatpak
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. oneclient-2.14.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.parse.outputs.version }}
+    steps:
+      - name: Parse release tag
+        id: parse
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$TAG" =~ ^oneclient-([0-9A-Za-z.+-]+)$ ]]; then
+            echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Tag '$TAG' does not match oneclient-*"
+            exit 1
+          fi
+
+  bundle:
+    needs: resolve
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      BUNDLE: OneClient_${{ needs.resolve.outputs.version }}_linux_x86_64.flatpak
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Prepare manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/oneclient-${VERSION}/OneClient_${VERSION}_linux_x86_64.deb"
+          SHA=$(curl -sfL "$URL" | sha256sum | cut -d' ' -f1)
+          MANIFEST="distribution/flatpak/org.polyfrost.OneClient.yml"
+          sed -i "s|^\(\s*url: \).*\.deb$|\1${URL}|" "$MANIFEST"
+          sed -i "/\.deb$/{n;s|^\(\s*sha256: \).*|\1${SHA}|}" "$MANIFEST"
+          grep -A1 '\.deb$' "$MANIFEST" | head -n2
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
+        with:
+          bundle: ${{ env.BUNDLE }}
+          manifest-path: distribution/flatpak/org.polyfrost.OneClient.yml
+
+  upload:
+    needs: [resolve, bundle]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          # flatpak-builder names it after the bundle, plus the architecture
+          pattern: OneClient_${{ needs.resolve.outputs.version }}_linux_x86_64*
+          merge-multiple: true
+
+      - name: Upload bundle to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          ls -l
+          gh release upload "$TAG" "OneClient_${VERSION}_linux_x86_64.flatpak" --clobber --repo "$GITHUB_REPOSITORY"

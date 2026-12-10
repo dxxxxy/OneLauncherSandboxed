@@ -511,7 +511,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      # starts the workflows a published release would, which a release made
+      # starts the changelog workflow a published release would, which one made
       # with this job's token doesn't trigger
       actions: write
     steps:
@@ -554,10 +554,15 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
 
-      - name: Attach the changelog and the Flatpak
+      - name: Attach the changelog
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          gh workflow run changelog_publish.yml --ref main --repo "$GITHUB_REPOSITORY"
-          gh workflow run flatpak_publish.yml --ref main --repo "$GITHUB_REPOSITORY" -f tag="$TAG"             || echo "::warning::Couldn't start the Flatpak build; run flatpak_publish.yml for $TAG by hand"
+        run: gh workflow run changelog_publish.yml --ref main --repo "$GITHUB_REPOSITORY"
+
+  flatpak:
+    needs: [prepare, manifest]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sandboxed_flatpak.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
