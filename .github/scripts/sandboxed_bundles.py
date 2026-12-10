@@ -2,7 +2,7 @@
 
 Every bundle on DataStorageV2 is copied as is, except that its Poly+ and
 OneConfig files point at the builds PolyPlusSandboxed and OneConfigSandboxed
-publish (each lists them in builds.json on its `sandboxed-latest` release).
+publish (each lists them in builds.json on its latest release).
 A version neither fork builds keeps the Modrinth file. The output mirrors
 DataStorageV2's layout, so the launcher only swaps its bundle base URL.
 
@@ -41,13 +41,10 @@ def fetch(url: str) -> bytes:
 
 
 def builds_of(fork: str) -> list[dict]:
-    url = f"https://github.com/{OWNER}/{fork}/releases/download/sandboxed-latest/builds.json"
-    try:
-        builds = json.loads(fetch(url))["builds"]
-    except Exception as err:  # a fork without a release yet keeps Modrinth's files
-        print(f"warning: no builds from {fork}: {err}", file=sys.stderr)
-        return []
-    return builds
+    url = f"https://github.com/{OWNER}/{fork}/releases/latest/download/builds.json"
+    # No fallback: without the list, every bundle would quietly go back to
+    # Polyfrost's jars. Failing keeps the bundles that are live now
+    return json.loads(fetch(url))["builds"]
 
 
 def replacement(entry: dict, builds: dict) -> dict | None:
