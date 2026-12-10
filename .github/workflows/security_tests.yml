@@ -6,6 +6,8 @@ on:
   pull_request:
   push:
     branches: [main]
+    # nothing here to test, and every run needs a scarce macOS machine
+    paths-ignore: ['**.md', '.github/media/**']
 
 permissions:
   contents: read
